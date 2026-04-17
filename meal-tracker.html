@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🍽 Meal Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdf6ee; --card: #fff; --green: #2d6a4f; --green-light: #e8f5ef;
+    --orange: #e07b39; --red: #c1392b; --red-light: #fdecea;
+    --purple: #6b21a8; --purple-light: #f3e8ff;
+    --amber: #d4860b; --amber-light: #fef8e7;
+    --text: #2c1810; --muted: #7a5c4a; --border: #e8d9c8; --light: #faf6f1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--text); min-height: 100vh; padding-bottom: 60px; }
+
+  /* HEADER */
+  .header { background: linear-gradient(135deg, #1a4030 0%, #2d6a4f 55%, #8b1a10 100%); padding: 28px 20px 22px; color: #fff; }
+  .header-inner { max-width: 640px; margin: 0 auto; }
+  .header-sub { font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; opacity: 0.65; margin-bottom: 4px; }
+  .header h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 700; margin-bottom: 4px; letter-spacing: -0.5px; }
+  .header p { opacity: 0.7; font-size: 0.82rem; margin-bottom: 16px; }
+  .progress-bar-bg { background: rgba(255,255,255,0.2); border-radius: 99px; height: 10px; margin-bottom: 7px; }
+  .progress-bar-fill { height: 10px; border-radius: 99px; background: #fbbf24; transition: width 0.35s ease; }
+  .progress-bar-fill.done { background: #4ade80; }
+  .progress-labels { display: flex; justify-content: space-between; font-size: 0.74rem; opacity: 0.85; }
+
+  /* WEEK TABS */
+  .tabs-wrap { max-width: 640px; margin: 0 auto; padding: 14px 16px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .tabs-wrap::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; padding: 7px 14px; border-radius: 10px; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.78rem; transition: background 0.15s, color 0.15s; }
+  .tab.active { background: var(--green); color: #fff; }
+  .tab.inactive { background: #ede3d4; color: var(--muted); }
+  .tab span { display: block; font-size: 0.63rem; font-weight: 400; opacity: 0.8; margin-top: 1px; }
+
+  /* CONTENT */
+  .content { max-width: 640px; margin: 0 auto; padding: 14px 16px; }
+
+  /* DAY CARD */
+  .day-card { background: var(--card); border-radius: 16px; margin-bottom: 14px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .day-card.today { border: 2px solid var(--green); box-shadow: 0 2px 14px rgba(45,106,79,0.13); }
+  .day-header { padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; background: var(--light); border-bottom: 1px solid var(--border); }
+  .day-card.today .day-header { background: #f0faf5; }
+  .day-card.all-done .day-header { background: var(--green-light); }
+  .day-title { font-weight: 800; font-size: 0.92rem; display: flex; align-items: center; gap: 8px; }
+  .day-card.today .day-title { color: var(--green); }
+  .today-badge { background: var(--green); color: #fff; font-size: 0.58rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; letter-spacing: 0.5px; }
+  .day-count { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+  /* MEAL ROW */
+  .meal-row { border-bottom: 1px solid #f0e8de; }
+  .meal-row:last-child { border-bottom: none; }
+  .meal-row.eaten { background: #f7fdf8; }
+  .meal-row.eaten.custom { background: #fffef7; }
+  .meal-main { padding: 12px 16px 6px; display: flex; gap: 12px; align-items: flex-start; }
+
+  /* CHECKBOX */
+  .checkbox { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; margin-top: 2px; border: 2.5px solid #c9b99a; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; }
+  .checkbox.checked-green { border-color: var(--green); background: var(--green); }
+  .checkbox.checked-amber { border-color: var(--amber); background: var(--amber); }
+  .checkbox svg { display: none; }
+  .checkbox.checked-green svg, .checkbox.checked-amber svg { display: block; }
+
+  /* MEAL INFO */
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-tags { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 3px; }
+  .tag { font-size: 0.6rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .tag-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+  .tag-label.breakfast { color: #c47d2a; }
+  .tag-label.lunch { color: var(--green); }
+  .tag-label.dinner { color: var(--purple); }
+  .tag-ng { background: var(--red-light); color: var(--red); }
+  .tag-iron { background: var(--purple-light); color: var(--purple); }
+  .tag-edited { background: var(--amber-light); color: var(--amber); }
+  .meal-name { font-weight: 700; font-size: 0.9rem; color: var(--text); transition: all 0.15s; }
+  .meal-name.done { color: #bbb; text-decoration: line-through; }
+  .meal-name.crossed { color: #bbb; text-decoration: line-through; font-size: 0.72rem; margin-bottom: 3px; font-weight: 400; }
+  .meal-note { font-size: 0.73rem; color: var(--muted); margin-top: 1px; transition: all 0.15s; }
+  .meal-note.done { color: #ccc; text-decoration: line-through; }
+  .custom-text { font-weight: 700; font-size: 0.9rem; color: #c47d2a; }
+
+  /* ACTION BAR */
+  .action-bar { padding: 0 16px 12px 56px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-eaten { padding: 7px 16px; border-radius: 8px; border: none; background: var(--green); color: #fff; font-size: 0.76rem; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .btn-other { padding: 7px 16px; border-radius: 8px; border: 2px solid var(--orange); background: transparent; color: var(--orange); font-size: 0.76rem; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .btn-undo { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--light); color: var(--muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .btn-edit { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--light); color: var(--muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+  /* REMINDER */
+  .reminder { padding: 12px 16px; background: var(--amber-light); border-radius: 12px; border: 1px solid rgba(230,168,23,0.2); font-size: 0.76rem; color: #9a6f00; line-height: 1.6; margin-top: 4px; }
+
+  /* SHEET OVERLAY */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 200; flex-direction: column; justify-content: flex-end; }
+  .overlay.open { display: flex; }
+  .overlay-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.5); }
+  .sheet { position: relative; background: #fff; border-radius: 20px 20px 0 0; padding: 20px 20px 40px; z-index: 1; max-width: 640px; width: 100%; margin: 0 auto; }
+  .sheet-handle { width: 40px; height: 4px; background: #ddd; border-radius: 99px; margin: 0 auto 18px; }
+  .sheet-planned { background: var(--light); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
+  .sheet-planned-label { font-size: 0.63rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+  .sheet-planned-name { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+  .sheet label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--green); margin-bottom: 8px; }
+  .sheet textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--green); font-size: 0.92rem; font-family: 'DM Sans', sans-serif; resize: none; outline: none; color: var(--text); background: #fafff8; line-height: 1.6; }
+  .sheet-btns { display: flex; gap: 10px; margin-top: 14px; }
+  .sheet-cancel { flex: 1; padding: 13px; border-radius: 12px; border: 1px solid var(--border); background: var(--light); color: var(--muted); font-weight: 600; font-size: 0.9rem; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .sheet-save { flex: 2; padding: 13px; border-radius: 12px; border: none; background: var(--green); color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .sheet-save:disabled { background: #c9b99a; cursor: default; }
+</style>
+</head>
+<body>
+
+<!-- EDIT SHEET -->
+<div class="overlay" id="overlay">
+  <div class="overlay-backdrop" onclick="closeSheet()"></div>
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-planned">
+      <div class="sheet-planned-label" id="sheet-label"></div>
+      <div class="sheet-planned-name" id="sheet-planned"></div>
+    </div>
+    <label>What did you actually eat?</label>
+    <textarea id="sheet-input" rows="3" placeholder="e.g. Bread in the morning, cereals midday…"></textarea>
+    <div class="sheet-btns">
+      <button class="sheet-cancel" onclick="closeSheet()">Cancel</button>
+      <button class="sheet-save" id="sheet-save-btn" onclick="saveCustom()">✓ Save &amp; Mark Eaten</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-sub">Apr 16 – May 13, 2026</div>
+    <h1>🍽 Meal Tracker</h1>
+    <p>Tap <strong>✓ Mark eaten</strong> or <strong>Ate something else?</strong> on any meal</p>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-labels">
+      <span id="prog-text">0 of 84 meals tracked</span>
+      <span id="prog-pct">0% complete</span>
+    </div>
+  </div>
+</div>
+
+<!-- WEEK TABS -->
+<div class="tabs-wrap" id="tabs"></div>
+
+<!-- CONTENT -->
+<div class="content" id="content"></div>
+
+<script>
+const WEEKS = [
+  { label:"Week 1", dates:"Apr 16–22", days:[
+    { date:"Thu, Apr 16", today:true, meals:[
+      { lbl:"Breakfast", name:"2 Boiled Eggs + Bread", note:"with cucumber slices & butter", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Chicken Stew", note:"with fried plantain", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Spaghetti + Nigerian Stew", note:"bulk from yesterday — already done! 🎉", iron:true, ng:true },
+    ]},
+    { date:"Fri, Apr 17", meals:[
+      { lbl:"Breakfast", name:"Oatmeal + Apple + OJ", note:"iron boost to start the day", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Spaghetti + Nigerian Stew", note:"leftover bulk — fast & easy", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Beef + Mamaligă (Polenta)", note:"+ sautéed peppers & onions", iron:true, ng:false },
+    ]},
+    { date:"Sat, Apr 18", meals:[
+      { lbl:"Breakfast", name:"French Toast + Honey", note:"+ sliced apple", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Stew + White Rice", note:"more of that bulk stew!", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Nigerian Beans (Ewa Riro) + Plantain", note:"palm oil, onions & crayfish", iron:true, ng:true },
+    ]},
+    { date:"Sun, Apr 19", meals:[
+      { lbl:"Breakfast", name:"Pancakes + Honey", note:"+ fresh orange slices", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Stew + Rice + Plantain", note:"big Sunday plate", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Egg Fried Rice + Steamed Broccoli", note:"with garlic", iron:true, ng:true },
+    ]},
+    { date:"Mon, Apr 20", meals:[
+      { lbl:"Breakfast", name:"Oatmeal + Honey + Kiwi", note:"+ 1 boiled egg", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Fried Rice + Chicken", note:"with coleslaw", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Lentil Stew + Boiled Potatoes", note:"+ cucumber & lemon salad", iron:true, ng:false },
+    ]},
+    { date:"Tue, Apr 21", meals:[
+      { lbl:"Breakfast", name:"Custard Pudding + Diced Apple", note:"warm custard, sweet start", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Beef Stew", note:"with extra sauce", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Moi Moi + Boiled Eggs", note:"+ cucumber & pepper salad", iron:true, ng:true },
+    ]},
+    { date:"Wed, Apr 22", meals:[
+      { lbl:"Breakfast", name:"Scrambled Eggs + Toast", note:"+ orange juice", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Fried Rice + Coleslaw", note:"with chicken", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Chicken Liver + Mashed Potatoes", note:"+ sautéed spinach with lemon 🍋", iron:true, ng:false, superIron:true },
+    ]},
+  ]},
+  { label:"Week 2", dates:"Apr 23–29", days:[
+    { date:"Thu, Apr 23", meals:[
+      { lbl:"Breakfast", name:"Fortified Cereal + Milk", note:"+ sliced apple", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Beans (Ewa Riro) + Plantain", note:"with palm oil & crayfish", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Chicken Stew + Spaghetti", note:"with tomato base", iron:false, ng:true },
+    ]},
+    { date:"Fri, Apr 24", meals:[
+      { lbl:"Breakfast", name:"Boiled Eggs + Bread", note:"+ cucumber + orange juice", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Mackerel/Sardine", note:"with tomato sauce", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Lentil Curry + Rice", note:"+ cucumber & bell pepper salad", iron:true, ng:false },
+    ]},
+    { date:"Sat, Apr 25", meals:[
+      { lbl:"Breakfast", name:"Oatmeal + Apple + Cinnamon", note:"with honey drizzle", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Fried Rice + Coleslaw", note:"with chicken", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Chicken Liver + Onions + Polenta", note:"+ sautéed spinach with lemon 🍋", iron:true, ng:false, superIron:true },
+    ]},
+    { date:"Sun, Apr 26", meals:[
+      { lbl:"Breakfast", name:"Custard Pudding + Apple", note:"warm custard, diced apple", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Stew + White Rice", note:"with beef or chicken", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Chickpea Stew + Crusty Bread", note:"+ cucumber & carrot salad with lemon", iron:true, ng:false },
+    ]},
+    { date:"Mon, Apr 27", meals:[
+      { lbl:"Breakfast", name:"Scrambled Eggs + Toast", note:"+ orange juice", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Beans (Ewa Riro) + Plantain", note:"with palm oil", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Roast Chicken + Potatoes", note:"+ mixed veggie stir-fry", iron:false, ng:false },
+    ]},
+    { date:"Tue, Apr 28", meals:[
+      { lbl:"Breakfast", name:"Apple Pancakes + Honey", note:"with cinnamon sprinkle", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Fried Plantain", note:"with Nigerian stew", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Moi Moi + Boiled Eggs", note:"+ cucumber & green onion salad", iron:true, ng:true },
+    ]},
+    { date:"Wed, Apr 29", meals:[
+      { lbl:"Breakfast", name:"French Toast + Fruit Bowl", note:"apple, grapes, kiwi", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Spaghetti Bolognese (Nigerian-style)", note:"with curry & thyme in sauce", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Fried Rice + Stewed Chicken", note:"with pepper sauce", iron:false, ng:true },
+    ]},
+  ]},
+  { label:"Week 3", dates:"Apr 30–May 6", days:[
+    { date:"Thu, Apr 30", meals:[
+      { lbl:"Breakfast", name:"Oatmeal + Apple + Honey", note:"with warm milk", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Chicken Stew", note:"with cucumber on side", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Nigerian Beans (Ewa Riro) + Plantain", note:"palm oil, onions & crayfish", iron:true, ng:true },
+    ]},
+    { date:"Fri, May 1", meals:[
+      { lbl:"Breakfast", name:"Boiled Eggs + Bread + Butter", note:"+ fresh apple", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Fried Rice + Beef", note:"with coleslaw", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Lentil Stew + Rice", note:"+ steamed broccoli with lemon", iron:true, ng:false },
+    ]},
+    { date:"Sat, May 2", meals:[
+      { lbl:"Breakfast", name:"Custard Pudding + Strawberries", note:"warm custard, topped with berries", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Stew + White Rice", note:"with chicken", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Chicken Liver + Polenta", note:"+ spinach salad with lemon & olive oil 🍋", iron:true, ng:false, superIron:true },
+    ]},
+    { date:"Sun, May 3", meals:[
+      { lbl:"Breakfast", name:"Scrambled Eggs + Toast", note:"+ orange juice", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Beans (Ewa Riro) + Plantain", note:"with palm oil base", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Baked Chicken + Roasted Veg", note:"carrots, peppers, onion + bread", iron:false, ng:false },
+    ]},
+    { date:"Mon, May 4", meals:[
+      { lbl:"Breakfast", name:"Fortified Cereal + Milk", note:"+ sliced apple", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Mackerel", note:"with tomato stew", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Chickpea Curry + Rice", note:"+ cucumber & bell pepper salad", iron:true, ng:false },
+    ]},
+    { date:"Tue, May 5", meals:[
+      { lbl:"Breakfast", name:"Pancakes + Honey", note:"+ fresh orange wedges", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Fried Rice + Fried Chicken", note:"with pepper sauce", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Beef Stew + Spaghetti", note:"+ sliced cucumber on side", iron:true, ng:true },
+    ]},
+    { date:"Wed, May 6", meals:[
+      { lbl:"Breakfast", name:"French Toast + Fruit Salad", note:"apple, grapes, kiwi", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Stew + Rice + Plantain", note:"big midweek plate", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Moi Moi + Boiled Egg", note:"+ cucumber & carrot salad with lemon", iron:true, ng:true },
+    ]},
+  ]},
+  { label:"Week 4", dates:"May 7–13", days:[
+    { date:"Thu, May 7", meals:[
+      { lbl:"Breakfast", name:"Oatmeal + Apple + Kiwi", note:"with warm honey", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Chicken + Plantain", note:"classic combo", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Nigerian Beans (Ewa Riro) + Rice", note:"cooked with palm oil & crayfish", iron:true, ng:true },
+    ]},
+    { date:"Fri, May 8", meals:[
+      { lbl:"Breakfast", name:"Boiled Eggs + Bread", note:"+ sliced orange", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Fried Rice + Beef", note:"with coleslaw + plantain", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Lentil Stew + Polenta", note:"+ sautéed greens with garlic & lemon", iron:true, ng:false },
+    ]},
+    { date:"Sat, May 9", meals:[
+      { lbl:"Breakfast", name:"Custard Pudding + Grapes", note:"warm custard, topped with grapes", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Beans (Ewa Riro) + Plantain", note:"with spicy palm oil base", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Chicken Liver + Mashed Potatoes", note:"+ sautéed spinach with lemon 🍋", iron:true, ng:false, superIron:true },
+    ]},
+    { date:"Sun, May 10", meals:[
+      { lbl:"Breakfast", name:"Scrambled Eggs + Toast", note:"+ orange juice", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Nigerian Stew + White Rice", note:"with chicken or beef", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Chickpea Stew + Crusty Bread", note:"+ cucumber & carrot salad with lemon", iron:true, ng:false },
+    ]},
+    { date:"Mon, May 11", meals:[
+      { lbl:"Breakfast", name:"Fortified Cereal + Milk", note:"+ sliced apple", iron:true, ng:false },
+      { lbl:"Lunch",     name:"Fried Rice + Chicken + Coleslaw", note:"with pepper sauce", iron:false, ng:true },
+      { lbl:"Dinner",    name:"Beef + Roasted Potatoes", note:"+ mixed steamed veg", iron:true, ng:false },
+    ]},
+    { date:"Tue, May 12", meals:[
+      { lbl:"Breakfast", name:"Pancakes + Honey + Apple", note:"sliced apple & grapes on side", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Jollof Rice + Stewed Beef + Plantain", note:"classic big plate", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Moi Moi + Boiled Eggs", note:"+ salad with lemon dressing", iron:true, ng:true },
+    ]},
+    { date:"Wed, May 13", meals:[
+      { lbl:"Breakfast", name:"French Toast + Orange Juice", note:"+ mixed fruit bowl", iron:false, ng:false },
+      { lbl:"Lunch",     name:"Spaghetti + Nigerian Stew", note:"with beef mince", iron:true, ng:true },
+      { lbl:"Dinner",    name:"Egg Fried Rice + Steamed Veg", note:"broccoli, carrots, peas", iron:true, ng:true },
+    ]},
+  ]},
+];
+
+const TOTAL = WEEKS.reduce((s,w)=>s+w.days.reduce((s2,d)=>s2+d.meals.length,0),0);
+
+// --- STATE (localStorage) ---
+function load(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e) { return fallback; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+}
+
+let checked  = load('mt_checked2', {});
+let customs  = load('mt_customs2', {});
+let activeWk = load('mt_week2', 0);
+
+// pending edit
+let pendingKey = null;
+
+function key(wi, di, mi) { return `${wi}-${di}-${mi}`; }
+
+// --- PROGRESS ---
+function updateProgress() {
+  const done = Object.values(checked).filter(Boolean).length;
+  const pct  = Math.round(done / TOTAL * 100);
+  const fill = document.getElementById('prog-fill');
+  fill.style.width = pct + '%';
+  fill.className = 'progress-bar-fill' + (pct===100?' done':'');
+  document.getElementById('prog-text').textContent = done + ' of ' + TOTAL + ' meals tracked';
+  document.getElementById('prog-pct').textContent  = pct + '% ' + (pct===100?'🎉 Done!':'complete');
+}
+
+// --- TABS ---
+function renderTabs() {
+  const wrap = document.getElementById('tabs');
+  wrap.innerHTML = '';
+  WEEKS.forEach((w, wi) => {
+    let done=0, total=0;
+    w.days.forEach((d,di) => d.meals.forEach((_,mi) => { total++; if(checked[key(wi,di,mi)]) done++; }));
+    const btn = document.createElement('button');
+    btn.className = 'tab ' + (wi===activeWk?'active':'inactive');
+    btn.innerHTML = w.label + '<span>' + done + '/' + total + ' · ' + w.dates + '</span>';
+    btn.onclick = () => { activeWk = wi; save('mt_week2', wi); render(); };
+    wrap.appendChild(btn);
+  });
+}
+
+// --- MAIN RENDER ---
+function render() {
+  renderTabs();
+  updateProgress();
+  const el = document.getElementById('content');
+  el.innerHTML = '';
+  const wk = WEEKS[activeWk];
+
+  wk.days.forEach((day, di) => {
+    const dayDone = day.meals.filter((_,mi) => checked[key(activeWk,di,mi)]).length;
+    const allDone = dayDone === day.meals.length;
+
+    const card = document.createElement('div');
+    card.className = 'day-card' + (day.today?' today':'') + (allDone?' all-done':'');
+
+    // Day header
+    card.innerHTML = `
+      <div class="day-header">
+        <div class="day-title">
+          ${day.date}
+          ${day.today?'<span class="today-badge">TODAY</span>':''}
+          ${allDone?'✅':''}
+        </div>
+        <div class="day-count">${dayDone}/${day.meals.length} eaten</div>
+      </div>`;
+
+    // Meals
+    day.meals.forEach((meal, mi) => {
+      const k      = key(activeWk, di, mi);
+      const isDone = !!checked[k];
+      const custom = customs[k];
+
+      const lbl   = meal.lbl;
+      const icons = { Breakfast:'🌅', Lunch:'☀️', Dinner:'🌙' };
+      const cls   = { Breakfast:'breakfast', Lunch:'lunch', Dinner:'dinner' };
+
+      const row = document.createElement('div');
+      row.className = 'meal-row' + (isDone?' eaten':'') + (custom?' custom':'');
+
+      row.innerHTML = `
+        <div class="meal-main">
+          <div class="checkbox ${isDone?(custom?'checked-amber':'checked-green'):''}" onclick="toggleCheck(${activeWk},${di},${mi})">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2.5 7l3.5 3.5 5.5-6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="meal-info">
+            <div class="meal-tags">
+              <span class="tag-label ${cls[lbl]}">${icons[lbl]} ${lbl}</span>
+              ${meal.ng?'<span class="tag tag-ng">🇳🇬</span>':''}
+              ${meal.superIron?'<span class="tag tag-iron">💪 High Iron</span>':meal.iron?'<span class="tag tag-iron">💪</span>':''}
+              ${custom?'<span class="tag tag-edited">✏️ edited</span>':''}
+            </div>
+            ${!custom
+              ? `<div class="meal-name${isDone?' done':''}">${meal.name}</div>
+                 <div class="meal-note${isDone?' done':''}">${meal.note}</div>`
+              : `<div class="meal-name crossed">${meal.name}</div>
+                 <div class="custom-text">${custom}</div>`
+            }
+          </div>
+        </div>
+        <div class="action-bar">
+          ${!isDone
+            ? `<button class="btn-eaten" onclick="markEaten(${activeWk},${di},${mi})">✓ Mark eaten</button>
+               <button class="btn-other" onclick="openSheet(${activeWk},${di},${mi})">Ate something else?</button>`
+            : `<button class="btn-undo" onclick="toggleCheck(${activeWk},${di},${mi})">↩ Undo</button>
+               <button class="btn-edit" onclick="openSheet(${activeWk},${di},${mi})">✏️ Edit</button>`
+          }
+        </div>`;
+
+      card.appendChild(row);
+    });
+
+    el.appendChild(card);
+  });
+
+  // Reminder
+  el.insertAdjacentHTML('beforeend', `
+    <div class="reminder">
+      <strong>🍊 Remember:</strong> Eat an orange or squeeze lemon on every
+      <span style="color:#6b21a8;font-weight:700">💪 iron meal</span>.
+      No tea or coffee for 1 hour after eating.
+    </div>`);
+}
+
+// --- ACTIONS ---
+function markEaten(wi, di, mi) {
+  checked[key(wi,di,mi)] = true;
+  save('mt_checked2', checked);
+  render();
+}
+
+function toggleCheck(wi, di, mi) {
+  const k = key(wi,di,mi);
+  if (checked[k]) {
+    delete checked[k];
+    delete customs[k];
+    save('mt_customs2', customs);
+  } else {
+    checked[k] = true;
+  }
+  save('mt_checked2', checked);
+  render();
+}
+
+function openSheet(wi, di, mi) {
+  const meal = WEEKS[wi].days[di].meals[mi];
+  const k    = key(wi,di,mi);
+  pendingKey = { wi, di, mi };
+  const icons = { Breakfast:'🌅', Lunch:'☀️', Dinner:'🌙' };
+  document.getElementById('sheet-label').textContent   = icons[meal.lbl] + ' Planned ' + meal.lbl;
+  document.getElementById('sheet-planned').textContent = meal.name;
+  document.getElementById('sheet-input').value         = customs[k] || '';
+  document.getElementById('sheet-save-btn').disabled   = !(customs[k] || '').trim();
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('sheet-input').focus(), 100);
+}
+
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('open');
+  pendingKey = null;
+}
+
+function saveCustom() {
+  const text = document.getElementById('sheet-input').value.trim();
+  if (!text || !pendingKey) return;
+  const { wi, di, mi } = pendingKey;
+  const k = key(wi,di,mi);
+  customs[k]  = text;
+  checked[k]  = true;
+  save('mt_customs2', customs);
+  save('mt_checked2', checked);
+  closeSheet();
+  render();
+}
+
+// live-enable save button
+document.getElementById('sheet-input').addEventListener('input', function() {
+  document.getElementById('sheet-save-btn').disabled = !this.value.trim();
+});
+
+// initial render
+render();
+</script>
+</body>
+</html>
